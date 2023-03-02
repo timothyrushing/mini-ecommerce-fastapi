@@ -1,71 +1,89 @@
-from typing import List, Optional
+from typing import Any
+from typing import List
 
-from beanie.odm.operators.update.general import Set
-from fastapi import APIRouter, HTTPException
-from pymongo.results import DeleteResult
-from uvicorn.server import logger
+from fastapi import APIRouter
+from fastapi import Depends
+from fastapi import HTTPException
+from fastapi import Response
 
-from product_service.models.category import Category
-from product_service.models.product import Product, ProductCreate, ProductUpdate
+from product_service.models.product import ProductCreate
+from product_service import crud
+from product_service.api.dependencies import auth
+from product_service.api.dependencies import params
+from product_service.models.product import Product
+from product_service.models.request_params import RequestParams
+from product_service.models.user import User
 
 router = APIRouter()
 
 
-@router.get(
-    "/",
-    response_model=List[Product],
-)
-async def read_products(skip: int = 0, limit: int = 10) -> list[Product]:
-    products = await Product.find_many(skip=skip, limit=limit).to_list()
+# noinspection PyUnusedLocal
+@router.get("/", response_model=List[Product])
+async def read_products(
+    response: Response,
+
+    current_user: User = Depends(auth.get_current_active_user),
+    request_params: RequestParams = Depends(
+        params.parse_query_params(),
+    ),
+) -> Any:
+    """
+    Retrieve products.
+    """
+    products, total = await crud.product.get_multi(request_params)
+    response.headers[
+        "Content-Range"
+    ] = f"{request_params.skip}-{request_params.skip + len(products)}/{total}"
     return products
 
 
-@router.post(
-    "/",
-    response_model=Product,
-)
+# noinspection PyUnusedLocal
+@router.post("/", response_model=Product)
 async def create_product(
+    *,
+
     product_in: ProductCreate,
-) -> Product:
-    category = await Category.find_one(
-        Category.name == product_in.category_name
-    )
-    if not category:
-        raise HTTPException(
-            status_code=400, detail="Category with this name doesn`t exist"
-        )
-    try:
-        product = await Product.create(
-            Product(**product_in.dict(exclude_unset=True))
-        )
-        return product
-    except Exception as e:
-        logger.error(e.args)
-        raise HTTPException(status_code=400, detail=e.args)
+    current_user: User = Depends(auth.get_current_active_user),
+) -> Any:
+    """
+    Create new product.
+    """
 
-
-@router.put(
-    "/{product_title}",
-    response_model=Product,
-)
-async def update_product(
-    product_title: str,
-    product_in: ProductUpdate,
-) -> Optional[Product]:
-    product = await Product.find_one(Product.title == product_title)
-    if product:
-        raise HTTPException(
-            status_code=400, detail="Product with this title doesn`t exist"
-        )
-
-    await product.update(Set(product_in.dict()))
+    product = await crud.product.create(obj_in=product_in)
     return product
 
 
-@router.delete(
-    "/{product_title}",
-    response_model=dict,
-)
-async def delete_product(product_title: str) -> DeleteResult | None:
-    product = await Product.find_one(Product.title == product_title).delete()
+# noinspection PyUnusedLocal
+@router.get("/{title}", response_model=Product)
+async def read_product_by_id(
+    title: Any,
+    current_user: User = Depends(auth.get_current_active_user),
+
+) -> Any:
+    """
+    Get a specific product.
+    """
+    product = await crud.product.get(title)
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="The product does not exist",
+        )
     return product
+
+
+# noinspection PyUnusedLocal
+@router.delete("/{title}", status_code=200)
+async def delete_product(
+    *,
+    title: Any,
+    current_user: User = Depends(auth.get_current_active_user),
+) -> Any:
+    """
+    Delete product.
+    """
+    product = await crud.product.get(title)
+    if not product:
+        raise HTTPException(status_code=404, detail="Item not found")
+    product = await crud.product.remove(id=id)
+    return {'deatils': 'Successfully deleted'}
