@@ -10,14 +10,14 @@ from starlette import status
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from order_service import crud, schemas
-from order_service import models
-from order_service.api.dependencies import auth
-from order_service.api.dependencies import database
-from order_service.api.dependencies.auth import oauth2Scheme
-from order_service.core.config import get_app_settings
-from order_service.models import UserRole
-from order_service.services import jwt
+from employee_service import crud, schemas
+from employee_service import models
+from employee_service.api.dependencies import auth
+from employee_service.api.dependencies import database
+from employee_service.api.dependencies.auth import oauth2Scheme
+from employee_service.core.config import get_app_settings
+from employee_service.models import UserRole
+from employee_service.services import jwt
 
 router = APIRouter()
 
@@ -37,9 +37,7 @@ async def login_access_token(
             db=db,
         )
     except HTTPException as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail=e.detail
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=e.detail)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
