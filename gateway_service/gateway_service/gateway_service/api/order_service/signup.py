@@ -4,8 +4,8 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
-from order_service import crud, schemas
-from order_service.api.dependencies import database
+from employee_service import crud, schemas
+from employee_service.api.dependencies import database
 
 router = APIRouter()
 
