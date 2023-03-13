@@ -1,10 +1,12 @@
 import logging
 import os
+import pathlib
 import sys
 from logging.handlers import RotatingFileHandler
 from typing import Any
 
 from loguru import logger
+from starlette.templating import Jinja2Templates
 
 from auth_service.core.logging import InterceptHandler
 from auth_service.core.settings.base import BaseAppSettings
@@ -12,9 +14,9 @@ from auth_service.core.settings.base import BaseAppSettings
 
 class AppSettings(BaseAppSettings):
     docs_url: str = "/docs"
-    api_v1: str = "/api/v1"
+    api_prefix: str = "/api/v1"
     openapi_prefix: str = ""
-    openapi_url: str = f"{api_v1}/openapi.json"
+    openapi_url: str = f"{api_prefix}/openapi.json"
     redoc_url: str = "/redoc"
     title: str = os.getenv("APP_NAME")
     version: str = "0.0.0"
@@ -71,6 +73,14 @@ class AppSettings(BaseAppSettings):
         return self.raw_postgres_dsn.replace(
             "postgresql", f"postgresql+{self.PG_DRIVER}"
         )
+
+    @property
+    def project_templates_path(self):
+        return pathlib.Path(__file__).parent.parent.parent / "templates"
+
+    @property
+    def templates(self):
+        return Jinja2Templates(directory=self.project_templates_path)
 
     def configure_logging(self) -> None:
         logging.getLogger().handlers = [InterceptHandler()]
